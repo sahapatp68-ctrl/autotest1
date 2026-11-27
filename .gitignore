@@ -1,0 +1,23 @@
+# Environment files & secrets (keep .env.example only)
+.env
+.env.*
+!.env.example
+!backend/.env.example
+php-campp/config/config.local.php
+
+# Certificates & keys
+*.pem
+*.key
+*.crt
+
+# Dependencies
+node_modules/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart AutoParts ROP | CAMPP PHP 8.5 + MySQL 3307</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="css/argon-campp.css" />
+</head>
+<body>
+  <div id="toastStack" class="toast-stack"></div>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <!-- Sidebar -->
+  <aside id="argonSidebar" class="argon-sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon"><i class="fa-solid fa-gears"></i></div>
+      <div>
+        <div class="fw-bold" style="color:#1B365D; line-height:1.2;">AutoParts ROP</div>
+        <div class="text-muted" style="font-size:0.72rem;">CAMPP PHP 8.5 + MySQL</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">เมนูหลัก</div>
+
+      <button class="sidebar-link" data-view="dashboard" data-roles="admin,inventory,sales">
+        <i class="fa-solid fa-gauge-high"></i>
+        <span>ภาพรวมคลัง &amp; ROP</span>
+        <span id="navRopBadge" class="badge rounded-pill text-bg-danger ms-auto d-none">0</span>
+      </button>
+
+      <button class="sidebar-link" data-view="pos" data-roles="admin,sales">
+        <i class="fa-solid fa-cash-register"></i>
+        <span>ตัดสต็อกขายหน้าร้าน (POS)</span>
+      </button>
+
+      <button class="sidebar-link" data-view="inventory" data-roles="admin,inventory">
+        <i class="fa-solid fa-boxes-stacked"></i>
+        <span>คลังสินค้า &amp; รับเข้า</span>
+      </button>
+
+      <div class="sidebar-section-label mt-2">รายงานและสิทธิ์</div>
+
+      <button class="sidebar-link" data-view="fastslow" data-roles="admin">
+        <i class="fa-solid fa-chart-column"></i>
+        <span>รายงาน Fast/Slow Moving</span>
+      </button>
+
+      <button class="sidebar-link" data-view="transactions" data-roles="admin,inventory,sales">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        <span>ประวัติเคลื่อนไหวสต็อก</span>
+      </button>
+
+      <button class="sidebar-link" data-view="users" data-roles="admin">
+        <i class="fa-solid fa-users-gear"></i>
+        <span>จัดการผู้ใช้ (RBAC)</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div id="userAvatar" class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
+             style="width:36px;height:36px;background:#1B365D;flex-shrink:0;">U</div>
+        <div style="min-width:0;">
+          <div id="userFullName" class="fw-semibold text-truncate" style="font-size:0.84rem;">กำลังโหลด...</div>
+          <div id="userRoleBadge"></div>
+        </div>
+      </div>
+      <button id="logoutBtn" class="btn btn-sm btn-outline-secondary w-100">
+        <i class="fa-solid fa-right-from-bracket me-1"></i> ออกจากระบบ
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Shell -->
+  <div class="argon-main">
+    <header class="argon-header-navy">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <button id="mobileToggleBtn" class="btn btn-sm btn-light d-lg-none">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div>
+            <h1 id="pageTitle" class="h4 fw-bold mb-1 text-white">ภาพรวมคลังสินค้า &amp; แจ้งเตือน ROP</h1>
+            <p id="pageSubtitle" class="mb-0 text-white-50 small">เชื่อมต่อฐานข้อมูล MySQL 8.4 (Port 3307) ผ่าน PHP 8.5 PDO</p>
+          </div>
+        </div>
+        <button id="refreshAllBtn" class="btn btn-sm btn-light">
+          <i class="fa-solid fa-arrows-rotate me-1"></i> รีเฟรชข้อมูล
+        </button>
+      </div>
+    </header>
+
+    <main class="argon-content">
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="view-dashboard" class="view-section">
+        <div id="kpiGrid" class="row g-3 mb-4"></div>
+
+        <div class="row g-4">
+          <div class="col-12 col-xl-7">
+            <div class="argon-card h-100">
+              <div class="argon-card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div>
+                  <h2 class="h6 fw-bold mb-0" style="color:#1B365D;">
+                    <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i>
+                    ตารางแจ้งเตือนจุดสั่งซื้อซ้ำ (ROP Alert Table)
+                  </h2>
+                  <small class="text-muted">แจ้งเตือนทันทีเมื่อ <code>stock_qty &lt;= rop</code></small>
+                </div>
+                <span id="ropAlertSummaryBadge" class="badge rounded-pill text-bg-danger">0 รายการ</span>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-argon align-middle">
+                  <thead>
+                    <tr>
+                      <th>SKU / อะไหล่</th>
+                      <th>ชั้นวาง</th>
+                      <th class="text-end">คงเหลือ / ROP</th>
+                      <th class="text-end">Lead / SS</th>
+                      <th class="text-end">แนะนำสั่ง</th>
+                      <th id="ropActionTh" class="text-center">จัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ropAlertTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-xl-5">
+            <div class="argon-card h-100">
+              <div class="argon-card-header d-flex align-items-center justify-content-between">
+                <div>
+                  <h2 id="dashboardChartTitle" class="h6 fw-bold mb-0" style="color:#1B365D;">เปรียบเทียบ Fast / Slow Moving</h2>
+                  <small id="dashboardChartSub" class="text-muted">ยอดขายย้อนหลัง 30 วัน</small>
+                </div>
+                <select id="chartDaysSelect" class="form-select form-select-sm d-none" style="width:auto;">
+                  <option value="7">7 วัน</option>
+                  <option value="30" selected>30 วัน</option>
+                  <option value="90">90 วัน</option>
+                </select>
+              </div>
+              <div class="p-3">
+                <div class="chart-container"><canvas id="dashboardChartCanvas"></canvas></div>
+                <div id="chartLegendNote" class="small text-muted mt-3"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: POS -->
+      <section id="view-pos" class="view-section d-none">
+        <div class="row g-4">
+          <div class="col-12 col-lg-8">
+            <div class="argon-card">
+              <div class="argon-card-header">
+                <div class="mb-2">
+                  <h2 class="h6 fw-bold mb-0" style="color:#1B365D;">
+                    <i class="fa-solid fa-magnifying-glass me-1"></i> ค้นหาอะไหล่และตำแหน่งชั้นวาง (POS)
+                  </h2>
+                  <small id="posRoleHint" class="text-muted">ตัดสต็อกผ่าน PDO Transaction (beginTransaction / commit / rollBack)</small>
+                </div>
+                <div class="input-group">
+                  <span class="input-group-text bg-light"><i class="fa-solid fa-search text-muted"></i></span>
+                  <input type="text" id="posSearchInput" class="form-control" placeholder="ค้นหา SKU, ชื่ออะไหล่, รุ่นรถ หรือชั้นวาง..." />
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-argon align-middle">
+                  <thead>
+                    <tr>
+                      <th>SKU / ชื่ออะไหล่ / รุ่นรถ</th>
+                      <th>ชั้นวาง</th>
+                      <th class="text-end" id="posCostTh">ราคาทุน</th>
+                      <th class="text-end">ราคาขาย</th>
+                      <th class="text-end">คงเหลือ</th>
+                      <th class="text-center">เลือกขาย</th>
+                    </tr>
+                  </thead>
+                  <tbody id="posPartsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-4">
+            <div class="argon-card sticky-top" style="top:1rem;">
+              <div class="argon-card-header d-flex align-items-center justify-content-between">
+                <h2 class="h6 fw-bold mb-0" style="color:#1B365D;"><i class="fa-solid fa-cart-shopping me-1"></i> ตะกร้าขายหน้าร้าน</h2>
+                <button id="clearCartBtn" class="btn btn-sm btn-outline-secondary">ล้างตะกร้า</button>
+              </div>
+              <div class="p-3">
+                <div id="posCartList" style="max-height:330px; overflow-y:auto;"></div>
+                <div class="border-top pt-3 mt-3">
+                  <div class="d-flex justify-content-between small text-muted mb-1">
+                    <span>จำนวนรวม</span>
+                    <strong id="cartTotalQty" class="text-dark">0 ชิ้น</strong>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="fw-bold">ยอดสุทธิ</span>
+                    <span id="cartGrandTotal" class="h5 fw-bold mb-0" style="color:#1B365D;">฿0.00</span>
+                  </div>
+                  <button id="checkoutBtn" class="btn btn-success w-100 py-2" disabled>
+                    <i class="fa-solid fa-check-circle me-1"></i> ยืนยันขายและตัดสต็อกทันที
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: INVENTORY -->
+      <section id="view-inventory" class="view-section d-none">
+        <div class="argon-card">
+          <div class="argon-card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+              <h2 class="h6 fw-bold mb-0" style="color:#1B365D;"><i class="fa-solid fa-warehouse me-1"></i> คลังสินค้า &amp; ตั้งค่าจุดสั่งซื้อซ้ำ (ROP)</h2>
+              <small class="text-muted">สูตร: <code>ROP = ceil((avg_daily_demand * lead_time_days) + safety_stock)</code></small>
+            </div>
+            <div class="d-flex gap-2">
+              <button id="filterAlertOnlyBtn" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-filter me-1"></i> เฉพาะต่ำกว่า ROP</button>
+              <button id="addPartBtn" class="btn btn-sm btn-navy d-none"><i class="fa-solid fa-plus me-1"></i> เพิ่มอะไหล่ใหม่</button>
+            </div>
+          </div>
+          <div class="p-3 border-bottom">
+            <input type="text" id="invSearchInput" class="form-control" placeholder="ค้นหา SKU, ชื่ออะไหล่, รุ่นรถ หรือชั้นวาง..." />
+          </div>
+          <div class="table-responsive">
+            <table class="table table-argon align-middle">
+              <thead>
+                <tr>
+                  <th>SKU / อะไหล่ / รุ่นรถ</th>
+                  <th>ชั้นวาง</th>
+                  <th class="text-end" id="invCostTh">ราคาทุน</th>
+                  <th class="text-end">ราคาขาย</th>
+                  <th class="text-end">สต็อก / ROP</th>
+                  <th class="text-end">Lead / SS</th>
+                  <th>สถานะ</th>
+                  <th class="text-center">ดำเนินการ</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: FAST / SLOW MOVING -->
+      <section id="view-fastslow" class="view-section d-none">
+        <div class="argon-card">
+          <div class="argon-card-header d-flex align-items-center justify-content-between">
+            <div>
+              <h2 class="h6 fw-bold mb-0" style="color:#1B365D;">รายงานสินค้าหมุนเร็ว / หมุนช้า (Fast &amp; Slow Moving)</h2>
+              <small class="text-muted">เฉพาะสิทธิ์ Admin (เจ้าของร้าน)</small>
+            </div>
+            <select id="reportDaysSelect" class="form-select form-select-sm" style="width:auto;">
+              <option value="7">7 วันล่าสุด</option>
+              <option value="30" selected>30 วันล่าสุด</option>
+              <option value="90">90 วันล่าสุด</option>
+            </select>
+          </div>
+          <div class="p-3">
+            <div class="chart-container mb-3"><canvas id="fastSlowFullChartCanvas"></canvas></div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-argon align-middle">
+              <thead>
+                <tr>
+                  <th>กลุ่มสินค้า</th>
+                  <th>SKU / ชื่ออะไหล่</th>
+                  <th class="text-end">ขายได้ (ชิ้น)</th>
+                  <th class="text-end">คงเหลือ / ROP</th>
+                  <th class="text-end">ยอดขาย (฿)</th>
+                  <th class="text-end">กำไรขั้นต้น (฿)</th>
+                  <th class="text-end">Turnover</th>
+                </tr>
+              </thead>
+              <tbody id="fastSlowTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: TRANSACTIONS -->
+      <section id="view-transactions" class="view-section d-none">
+        <div class="argon-card">
+          <div class="argon-card-header d-flex align-items-center justify-content-between">
+            <h2 class="h6 fw-bold mb-0" style="color:#1B365D;">ประวัติเคลื่อนไหวสต็อก (Stock Transactions)</h2>
+            <select id="txTypeFilter" class="form-select form-select-sm" style="width:auto;">
+              <option value="">ทุกประเภท</option>
+              <option value="SALE">ขายหน้าร้าน (SALE)</option>
+              <option value="RESTOCK">รับเข้าคลัง (RESTOCK)</option>
+            </select>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-argon align-middle">
+              <thead>
+                <tr>
+                  <th>วัน-เวลา</th>
+                  <th>ประเภท</th>
+                  <th>SKU / อะไหล่</th>
+                  <th>ชั้นวาง</th>
+                  <th class="text-end">จำนวน</th>
+                  <th class="text-end">ก่อน → หลัง</th>
+                  <th>ผู้ทำรายการ</th>
+                </tr>
+              </thead>
+              <tbody id="transactionsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: USERS (ADMIN ONLY) -->
+      <section id="view-users" class="view-section d-none">
+        <div class="argon-card">
+          <div class="argon-card-header d-flex align-items-center justify-content-between">
+            <h2 class="h6 fw-bold mb-0" style="color:#1B365D;">จัดการผู้ใช้งานและสิทธิ์ RBAC</h2>
+            <button id="addUserBtn" class="btn btn-sm btn-navy"><i class="fa-solid fa-user-plus me-1"></i> เพิ่มผู้ใช้งาน</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-argon align-middle">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Username</th>
+                  <th>ชื่อ-นามสกุล</th>
+                  <th>บทบาท</th>
+                  <th>วันที่สร้าง</th>
+                  <th class="text-center">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <!-- Restock Modal -->
+  <div class="modal fade" id="restockModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <form id="restockForm" class="modal-content border-0 shadow">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" style="color:#1B365D;">รับของเข้าสต็อก (Restock)</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="restockPartId" />
+          <div id="restockSummary" class="alert alert-info py-2 small"></div>
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">จำนวนรับเข้า (ชิ้น) *</label>
+              <input type="number" id="restockQty" class="form-control" min="1" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Lead Time จริง (วัน)</label>
+              <input type="number" id="restockLeadTime" class="form-control" min="0" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="submit" class="btn btn-success">ยืนยันรับเข้าสต็อก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Part Add/Edit Modal (Admin) -->
+  <div class="modal fade" id="partModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <form id="partForm" class="modal-content border-0 shadow">
+        <div class="modal-header">
+          <h5 id="partModalTitle" class="modal-title fw-bold" style="color:#1B365D;">เพิ่มอะไหล่ใหม่</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="partId" />
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">SKU *</label>
+              <input type="text" id="partSku" class="form-control" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">ตำแหน่งชั้นวาง (Rack) *</label>
+              <input type="text" id="partRack" class="form-control" required />
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">ชื่ออะไหล่ *</label>
+              <input type="text" id="partName" class="form-control" required />
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">รุ่นรถยนต์ที่รองรับ *</label>
+              <input type="text" id="partCarModel" class="form-control" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">ราคาทุน (฿) *</label>
+              <input type="number" step="0.01" min="0" id="partCostPrice" class="form-control" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">ราคาขาย (฿) *</label>
+              <input type="number" step="0.01" min="0" id="partSalePrice" class="form-control" required />
+            </div>
+            <div class="col-md-4" id="partStockGroup">
+              <label class="form-label small fw-semibold">สต็อกเริ่มต้น *</label>
+              <input type="number" min="0" id="partStockQty" class="form-control" value="0" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Demand เฉลี่ย/วัน *</label>
+              <input type="number" step="0.01" min="0" id="partAvgDemand" class="form-control" value="1" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Lead Time (วัน) *</label>
+              <input type="number" min="0" id="partLeadTime" class="form-control" value="3" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Safety Stock *</label>
+              <input type="number" min="0" id="partSafetyStock" class="form-control" value="5" required />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="submit" class="btn btn-navy">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- User Modal (Admin) -->
+  <div class="modal fade" id="userModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <form id="userForm" class="modal-content border-0 shadow">
+        <div class="modal-header">
+          <h5 id="userModalTitle" class="modal-title fw-bold" style="color:#1B365D;">เพิ่มผู้ใช้งาน</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="editUserId" />
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Username *</label>
+            <input type="text" id="userUsername" class="form-control" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">ชื่อ-นามสกุล *</label>
+            <input type="text" id="userFullNameInput" class="form-control" required />
+          </div>
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Role *</label>
+              <select id="userRoleSelect" class="form-select" required>
+                <option value="admin">admin</option>
+                <option value="inventory">inventory</option>
+                <option value="sales">sales</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label id="userPassLabel" class="form-label small fw-semibold">Password *</label>
+              <input type="password" id="userPasswordInput" class="form-control" minlength="6" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="submit" class="btn btn-navy">บันทึกผู้ใช้งาน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,374 @@
+/* ============================================================================
+   Argon Dashboard Navy Theme (#1B365D / #F4F6F9) — CAMPP PHP 8.5 Edition
+   ============================================================================ */
+
+:root {
+  --navy: #1B365D;
+  --navy-dark: #132846;
+  --navy-light: #2A4D80;
+  --bg-soft: #F4F6F9;
+  --card-bg: #FFFFFF;
+  --text-main: #233044;
+  --text-muted: #6C7A91;
+  --border-soft: #E5EAF2;
+  --danger: #E63946;
+  --danger-soft: #FFF1F2;
+  --warning: #F59E0B;
+  --warning-soft: #FFFBEB;
+  --success: #10B981;
+  --shadow-card: 0 0.45rem 1.35rem rgba(27, 54, 93, 0.08);
+  --shadow-sm: 0 0.2rem 0.6rem rgba(27, 54, 93, 0.07);
+  --radius-card: 0.9rem;
+  --radius-btn: 0.55rem;
+  --sidebar-width: 264px;
+}
+
+body {
+  font-family: 'Prompt', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-soft);
+  color: var(--text-main);
+  font-size: 0.9rem;
+  overflow-x: hidden;
+}
+
+/* Login Page */
+.login-body {
+  min-height: 100vh;
+  background: #132846;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.login-navy-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 52vh;
+  background: linear-gradient(135deg, #1B365D 0%, #2C5896 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 0 100%);
+  z-index: 0;
+}
+
+.login-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 460px;
+  padding: 1.5rem 1rem;
+}
+
+.login-icon-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+  color: #fff;
+}
+
+/* Sidebar */
+.argon-sidebar {
+  width: var(--sidebar-width);
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1040;
+  background: #fff;
+  border-right: 1px solid var(--border-soft);
+  box-shadow: 0 0 24px rgba(27, 54, 93, 0.08);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease;
+}
+
+.sidebar-brand {
+  padding: 1.3rem 1.35rem;
+  border-bottom: 1px solid var(--border-soft);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sidebar-brand-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--navy), var(--navy-light));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 0.9rem 0.8rem;
+  overflow-y: auto;
+}
+
+.sidebar-section-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94A3B8;
+  padding: 0.5rem 0.75rem 0.35rem;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 0.25rem;
+  border: none;
+  background: transparent;
+  border-radius: 0.65rem;
+  color: #475569;
+  font-weight: 500;
+  font-size: 0.87rem;
+  text-align: left;
+  transition: all 0.16s ease;
+}
+
+.sidebar-link i {
+  width: 20px;
+  text-align: center;
+}
+
+.sidebar-link:hover {
+  background: #F1F5F9;
+  color: var(--navy);
+}
+
+.sidebar-link.active {
+  background: rgba(27, 54, 93, 0.1);
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.sidebar-footer {
+  padding: 1rem 1.1rem;
+  border-top: 1px solid var(--border-soft);
+  background: #FAFBFC;
+}
+
+/* Main Area */
+.argon-main {
+  margin-left: var(--sidebar-width);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.argon-header-navy {
+  background: linear-gradient(135deg, #1B365D 0%, #24477A 60%, #2E5A96 100%);
+  padding: 1.25rem 1.85rem 5.4rem;
+  color: #fff;
+}
+
+.argon-content {
+  padding: 0 1.85rem 2.5rem;
+  margin-top: -4.2rem;
+  flex: 1;
+}
+
+/* Cards & Buttons */
+.argon-card {
+  background: var(--card-bg);
+  border: 1px solid rgba(27, 54, 93, 0.05);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.argon-card-header {
+  background: #fff;
+  padding: 1.05rem 1.35rem;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.kpi-card {
+  background: #fff;
+  border-radius: var(--radius-card);
+  padding: 1.2rem 1.3rem;
+  box-shadow: var(--shadow-card);
+  border: 1px solid rgba(27, 54, 93, 0.05);
+  height: 100%;
+  transition: transform 0.16s ease;
+}
+
+.kpi-card:hover { transform: translateY(-2px); }
+.kpi-card.kpi-alert-border { border-left: 4px solid var(--danger); }
+
+.kpi-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.kpi-value {
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin-top: 0.2rem;
+}
+
+.kpi-icon-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.icon-navy    { background: linear-gradient(135deg, #1B365D, #2F5B99); }
+.icon-success { background: linear-gradient(135deg, #059669, #10B981); }
+.icon-danger  { background: linear-gradient(135deg, #DC2626, #F43F5E); }
+.icon-info    { background: linear-gradient(135deg, #0284C7, #38BDF8); }
+
+.btn {
+  border-radius: var(--radius-btn);
+  font-weight: 500;
+  font-size: 0.84rem;
+}
+
+.btn-navy {
+  background-color: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.btn-navy:hover {
+  background-color: var(--navy-dark);
+  border-color: var(--navy-dark);
+  color: #fff;
+}
+
+/* Tables & Status */
+.table-argon {
+  margin-bottom: 0;
+  font-size: 0.84rem;
+}
+
+.table-argon thead th {
+  background: #F8FAFC;
+  color: var(--text-muted);
+  font-size: 0.71rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border-soft);
+  padding: 0.82rem 0.95rem;
+  white-space: nowrap;
+}
+
+.table-argon tbody td {
+  padding: 0.85rem 0.95rem;
+  vertical-align: middle;
+  border-bottom: 1px solid #EEF2F7;
+}
+
+.table-argon tbody tr.row-urgent {
+  background-color: var(--danger-soft);
+  border-left: 4px solid var(--danger);
+}
+
+.table-argon tbody tr.row-warning {
+  background-color: var(--warning-soft);
+  border-left: 4px solid var(--warning);
+}
+
+.rack-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #EEF3FA;
+  color: var(--navy);
+  border: 1px solid #CFDCEB;
+  border-radius: 6px;
+  padding: 0.18rem 0.52rem;
+  font-family: 'Consolas', monospace;
+  font-weight: 700;
+  font-size: 0.76rem;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-urgent  { background: #FEE2E2; color: #B91C1C; }
+.status-warning { background: #FEF3C7; color: #B45309; }
+.status-normal  { background: #D1FAE5; color: #047857; }
+
+.chart-container {
+  position: relative;
+  height: 320px;
+  width: 100%;
+}
+
+.toast-stack {
+  position: fixed;
+  top: 1.25rem;
+  right: 1.25rem;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  max-width: 390px;
+}
+
+.argon-toast {
+  background: #fff;
+  border-radius: 0.7rem;
+  padding: 0.85rem 1rem;
+  box-shadow: 0 12px 30px rgba(27, 54, 93, 0.18);
+  border-left: 4px solid var(--navy);
+  font-size: 0.84rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.argon-toast.toast-danger  { border-left-color: var(--danger); }
+.argon-toast.toast-success { border-left-color: var(--success); }
+.argon-toast.toast-warning { border-left-color: var(--warning); }
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 1035;
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  .argon-sidebar { transform: translateX(-100%); }
+  .argon-sidebar.open { transform: translateX(0); }
+  .sidebar-backdrop.show { display: block; }
+  .argon-main { margin-left: 0; }
+  .argon-header-navy { padding: 1rem 1.1rem 5rem; }
+  .argon-content { padding: 0 1.1rem 2rem; }
+}
