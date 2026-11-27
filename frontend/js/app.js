@@ -238,7 +238,11 @@ function bindEvents() {
     state.cart = [];
     renderCart();
   });
-  document.getElementById('checkoutBtn').addEventListener('click', handleCheckout);
+  document.getElementById('checkoutBtn').addEventListener('click', () => handleCheckout(false));
+  document.getElementById('checkoutPrintBtn').addEventListener('click', () => handleCheckout(true));
+  document.getElementById('reprintReceiptBtn').addEventListener('click', () => {
+    if (state.lastSaleReceipt) printSaleReceipt(state.lastSaleReceipt);
+  });
 
   // Inventory Search & ROP Filter
   let invTimer = null;
@@ -721,6 +725,7 @@ window.updateCartQty = function updateCartQty(partId, deltaOrValue, isAbsolute =
 function renderCart() {
   const listEl = document.getElementById('posCartList');
   const checkoutBtn = document.getElementById('checkoutBtn');
+  const checkoutPrintBtn = document.getElementById('checkoutPrintBtn');
 
   if (!state.cart.length) {
     listEl.innerHTML = `
@@ -732,6 +737,7 @@ function renderCart() {
     document.getElementById('cartTotalQty').textContent = '0 ชิ้น';
     document.getElementById('cartGrandTotal').textContent = formatMoney(0);
     checkoutBtn.disabled = true;
+    checkoutPrintBtn.disabled = true;
     return;
   }
 
@@ -767,13 +773,106 @@ function renderCart() {
   document.getElementById('cartTotalQty').textContent = `${formatInt(totalQty)} ชิ้น`;
   document.getElementById('cartGrandTotal').textContent = formatMoney(grandTotal);
   checkoutBtn.disabled = false;
+  checkoutPrintBtn.disabled = false;
 }
 
-async function handleCheckout() {
+function printSaleReceipt(saleRes) {
+  const summary = saleRes.summary || {};
+  const items = Array.isArray(saleRes.items) ? saleRes.items : [];
+  const receiptNo = items[0]?.transaction_id ? `RCP-${String(items[0].transaction_id).padStart(6, '0')}` : `RCP-${Date.now()}`;
+  const printedAt = formatDateTime(summary.timestamp || new Date().toISOString());
+
+  const rowsHtml = items
+    .map(
+      (item, idx) => `
+      <tr>
+        <td style="text-align:center;">${idx + 1}</td>
+        <td>
+          <div style="font-weight:600;">${escapeHtml(item.part?.part_name || '')}</div>
+          <div style="font-size:11px; color:#555;">${escapeHtml(item.part?.sku || '')} · ชั้นวาง ${escapeHtml(item.part?.rack_location || '-')}</div>
+        </td>
+        <td style="text-align:right;">${formatInt(item.qty_sold)}</td>
+        <td style="text-align:right;">${formatMoney(item.unit_sale_price)}</td>
+        <td style="text-align:right; font-weight:600;">${formatMoney(item.line_total)}</td>
+      </tr>
+    `
+    )
+    .join('');
+
+  const receiptHtml = `<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>ใบเสร็จรับเงิน ${escapeHtml(receiptNo)}</title>
+  <style>
+    body { font-family: 'Prompt', 'Tahoma', sans-serif; color: #111; margin: 24px; font-size: 13px; }
+    .receipt { max-width: 680px; margin: 0 auto; border: 1px solid #ddd; border-radius: 8px; padding: 24px; }
+    .header { text-align: center; border-bottom: 2px solid #1B365D; padding-bottom: 12px; margin-bottom: 16px; }
+    .header h1 { margin: 0; font-size: 20px; color: #1B365D; }
+    .header p { margin: 4px 0 0; font-size: 12px; color: #555; }
+    .meta { display: flex; justify-content: space-between; margin-bottom: 14px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px 6px; vertical-align: top; }
+    th { background: #f8fafc; text-align: left; font-size: 12px; }
+    .totals { margin-top: 16px; text-align: right; }
+    .totals .grand { font-size: 18px; font-weight: 700; color: #1B365D; margin-top: 4px; }
+    .footer { text-align: center; margin-top: 22px; font-size: 11px; color: #666; }
+    @media print { body { margin: 0; } .receipt { border: none; } }
+  </style>
+</head>
+<body>
+  <div class="receipt">
+    <div class="header">
+      <h1>Smart AutoParts ROP</h1>
+      <p>ใบเสร็จรับเงิน / ใบตัดสต็อกขายหน้าร้าน (Receipt)</p>
+    </div>
+    <div class="meta">
+      <div><strong>เลขที่ใบเสร็จ:</strong> ${escapeHtml(receiptNo)}<br><strong>ผู้ทำรายการ:</strong> ${escapeHtml(summary.sold_by || '-')}</div>
+      <div style="text-align:right;"><strong>วันที่-เวลา:</strong> ${escapeHtml(printedAt)}<br><strong>จำนวนรวม:</strong> ${formatInt(summary.total_items)} ชิ้น</div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36px; text-align:center;">#</th>
+          <th>รายการอะไหล่</th>
+          <th style="text-align:right; width:64px;">จำนวน</th>
+          <th style="text-align:right; width:100px;">ราคา/หน่วย</th>
+          <th style="text-align:right; width:110px;">รวมเงิน</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div class="totals">
+      <div>จำนวนรายการทั้งหมด: ${formatInt(summary.total_items)} ชิ้น</div>
+      <div class="grand">ยอดชำระสุทธิ: ${formatMoney(summary.grand_total)}</div>
+    </div>
+    <div class="footer">ขอบคุณที่ใช้บริการ Smart AutoParts ROP</div>
+  </div>
+  <script>window.onload = function() { window.print(); };</script>
+</body>
+</html>`;
+
+  const printWin = window.open('', '_blank', 'width=760,height=720');
+  if (!printWin) {
+    showToast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาต Pop-up แล้วกด "พิมพ์ใบเสร็จล่าสุดอีกครั้ง"', 'warning');
+    return;
+  }
+  printWin.document.open();
+  printWin.document.write(receiptHtml);
+  printWin.document.close();
+}
+
+async function handleCheckout(shouldPrint = false) {
   if (!state.cart.length) return;
   const btn = document.getElementById('checkoutBtn');
+  const printBtn = document.getElementById('checkoutPrintBtn');
   btn.disabled = true;
-  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังตัดสต็อก (DB Transaction)...';
+  printBtn.disabled = true;
+  if (shouldPrint) {
+    printBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังตัดสต็อกและเตรียมใบเสร็จ...';
+  } else {
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังตัดสต็อก (DB Transaction)...';
+  }
 
   try {
     const payload = {
@@ -785,6 +884,7 @@ async function handleCheckout() {
       body: JSON.stringify(payload),
     });
 
+    state.lastSaleReceipt = res;
     state.cart = [];
     renderCart();
 
@@ -803,13 +903,20 @@ async function handleCheckout() {
     `;
     receiptBox.classList.remove('hidden');
 
+    if (shouldPrint) {
+      printSaleReceipt(res);
+    }
+
     await loadParts(document.getElementById('posSearchInput').value, false, 'pos');
     refreshRopBadge();
   } catch (err) {
     showToast(err.message, 'danger');
   } finally {
-    btn.disabled = state.cart.length === 0;
+    const empty = state.cart.length === 0;
+    btn.disabled = empty;
+    printBtn.disabled = empty;
     btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> ยืนยันการขายและตัดสต็อกทันที';
+    printBtn.innerHTML = '<i class="fa-solid fa-print"></i> พิมพ์ใบเสร็จและตัดสต็อก';
   }
 }
 
